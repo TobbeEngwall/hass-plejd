@@ -5,16 +5,14 @@
   "containerEnv": {
     "DEVCONTAINER": "1",
     "TZ": "Europe/Stockholm",
-    "PYTHONPATH": "/usr/src/homeassistant:/workspaces/hass-plejd/pyplejd"
+    "PYTHONPATH": "/usr/src/homeassistant"
   },
   "forwardPorts": [
     8123
   ],
   "mounts": [
     "source=/run/dbus,target=/run/dbus,readonly,type=bind", // Needed for bluetooth forwarding
-    "source=${localWorkspaceFolder}/custom_components,target=/config/custom_components,type=bind",
-    "source=${localWorkspaceFolder}/pyplejd/pyplejd,target=/config/pyplejd,type=bind",
-    "source=${localWorkspaceFolder}/pyplejd/pyplejd,target=/usr/local/bin/pyplejd,type=bind"
+    "source=${localWorkspaceFolder}/custom_components,target=/config/custom_components,type=bind"
   ],
   "customizations": {
     "vscode": {

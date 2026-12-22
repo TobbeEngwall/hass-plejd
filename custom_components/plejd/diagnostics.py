@@ -1,12 +1,12 @@
 """Diagnostic support for Plejd."""
 
+from copy import deepcopy
 from typing import TypeVar
-from pyplejd import PlejdManager
+from .pyplejd import PlejdManager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .plejd_site import get_plejd_site_from_config_entry, PlejdSite
-
 
 REDACT_KEYS = {
     "site": {
@@ -68,12 +68,20 @@ def redact(data: T, keys: dict) -> T:
     """Recursively redact potentially sensitive information from Plejd Site data."""
     if isinstance(data, list):
         return [redact(item, keys) for item in data]
-    for key, value in keys.items():
-        if key in data:
-            if value is True:
-                data[key] = "<REDACTED>"
-            else:
-                data[key] = redact(data[key], value)
+    if not isinstance(data, dict):
+        return data
+    for key, value in data.items():
+        rule = keys.get(key, {})
+        if rule is True or key.lower() in {
+            "cryptokey",
+            "meshkey",
+            "password",
+            "sessiontoken",
+            "accesstoken",
+        }:
+            data[key] = "<REDACTED>"
+        elif isinstance(value, (list, dict)):
+            data[key] = redact(value, rule)
     return data
 
 
@@ -85,4 +93,11 @@ async def async_get_config_entry_diagnostics(
     site: PlejdSite = get_plejd_site_from_config_entry(hass, config_entry)
     plejdManager: PlejdManager = site.manager
     sitedata = await plejdManager.get_raw_sitedata()
-    return redact(sitedata, REDACT_KEYS)
+    result = redact(deepcopy(sitedata), REDACT_KEYS)
+    mesh = plejdManager.mesh
+    result["ble_health"] = {
+        **mesh.stats,
+        "connected": mesh.connected,
+        "reconnections": max(0, mesh.stats["connections"] - 1),
+    }
+    return result

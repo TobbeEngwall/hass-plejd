@@ -1,7 +1,6 @@
 /*
 /*/
 !.gitignore
-!.gitmodules
 !hacs.json
 !custom_components/
 custom_components/*/
@@ -9,8 +8,9 @@ custom_components/*/
 **/__pycache__/
 !README.md
 !LICENSE
-!pyplejd
 !.devcontainer/
 !.vscode/
 !.github/
 !parse_json.py
+!tests/
+!FORK.md

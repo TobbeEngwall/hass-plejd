@@ -1,5 +1,7 @@
 """Support for Plejd lights."""
 
+from bleak import BleakError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.components.light import LightEntity, ColorMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import callback, HomeAssistant
@@ -82,8 +84,18 @@ class PlejdLight(PlejdDeviceBaseEntity, LightEntity):
     ) -> None:
         """Turn the light on."""
         ct = 1e6 / color_temp_kelvin if color_temp_kelvin else color_temp
-        await self.device.turn_on(brightness, ct)
+        try:
+            await self.device.turn_on(brightness, ct)
+        except (BleakError, OSError) as exc:
+            raise HomeAssistantError(
+                "Plejd BLE command failed. Check the connection."
+            ) from exc
 
     async def async_turn_off(self, **_) -> None:
         """Turn the light off."""
-        await self.device.turn_off()
+        try:
+            await self.device.turn_off()
+        except (BleakError, OSError) as exc:
+            raise HomeAssistantError(
+                "Plejd BLE command failed. Check the connection."
+            ) from exc

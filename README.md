@@ -1,5 +1,7 @@
 # Plejd integration for Home Assistant
 
+**TobbeEngwall fork · 0.23.0** — Bundled pyplejd, BLE watchdog and recovery. [Installation, migration, tests and rollback (Swedish)](FORK.md). The upstream documentation follows below.
+
 <img src="https://github.com/thomasloven/hass_plejd/assets/1299821/39d94f4b-bb56-43b3-9177-5be20cd91508" width="50%">
 
 Connects to your [Plejd](https://www.plejd.com) devices using your Home Assistant Bluetooth.
@@ -14,7 +16,7 @@ If you make your own esphome configuration, make sure the [`bluetooth_proxy`](ht
 - Make sure you have a working Bluetooth integration in Home Assistant
 - Make sure you have no other plejd custom components or add-ons running.
 - Install the integration:
-- Using HACS: [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomasloven&repository=hass-plejd&category=integration) or search for `Plejd`.
+- Using HACS: [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TobbeEngwall&repository=hass-plejd&category=integration) after adding this fork as a custom repository.
 - Manually: Download the `plejd` directory and place in your `<config>/custom_components`.
 
 - Restart Home Assistant

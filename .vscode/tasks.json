@@ -4,7 +4,7 @@
     {
       "label": "Run hass",
       "type": "shell",
-      "command": "sudo hass -v -c /config --skip-pip-packages pyplejd",
+      "command": "sudo hass -v -c /config",
       "problemMatcher": [],
       "presentation": {
         "panel": "shared",

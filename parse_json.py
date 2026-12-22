@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent / "custom_components" / "plejd"))
+
 from pyplejd.cloud import PlejdCloudSite, site_details as sd
 from pyplejd.interface import (
     outputDeviceClass,

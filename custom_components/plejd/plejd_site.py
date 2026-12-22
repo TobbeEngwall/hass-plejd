@@ -1,10 +1,12 @@
 """Plejd site mesh controller."""
 
+import asyncio
 from datetime import timedelta
 import logging
 from typing import cast, Callable
 from collections import defaultdict
 
+from bleak import BleakError
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -13,7 +15,7 @@ from homeassistant.helpers.storage import Store
 
 from home_assistant_bluetooth import BluetoothServiceInfoBleak
 
-from pyplejd import (
+from .pyplejd import (
     PlejdManager,
     ConnectionError,
     AuthenticationError,
@@ -61,6 +63,7 @@ class PlejdSite:
 
         self.started = False
         self.stopping = False
+        self._probe_task = None
 
         self.add_device_callbacks = defaultdict(list)
 
@@ -157,12 +160,17 @@ class PlejdSite:
 
         self.started = True
 
-        self.hass.async_create_task(self._ping())
+        self._request_ping()
         self.hass.async_create_task(self._broadcast_time())
 
     async def stop(self, *_) -> None:
         """Disconnect mesh and tear down site configuration."""
         self.stopping = True
+        self.manager.connection_monitor = None
+        if self._probe_task and not self._probe_task.done():
+            self._probe_task.cancel()
+            await asyncio.gather(self._probe_task, return_exceptions=True)
+        await self.manager.disconnect()
 
         if not (site_data_cache := await self.store.async_load()) or not isinstance(
             site_data_cache, dict
@@ -172,8 +180,6 @@ class PlejdSite:
             await self.manager.get_raw_sitedata()
         )
         await self.store.async_save(site_data_cache)
-
-        await self.manager.disconnect()
 
     async def update_blacklist(self) -> None:
         data = self.config_entry.data.copy()
@@ -185,7 +191,7 @@ class PlejdSite:
         if self.stopping:
             return
         if not connected:
-            self.hass.async_create_task(self._ping())
+            self._request_ping()
 
     def _discovered(
         self, service_info: BluetoothServiceInfoBleak, *_, connect: bool = True
@@ -195,20 +201,30 @@ class PlejdSite:
             service_info.device, service_info.rssi
         )
         if connect and new_device:
-            self.hass.async_create_task(self._ping())
+            self._request_ping()
 
-    async def _ping(self, *_) -> None:
-        """Ping the plejd mesh to connect or maintain the connection."""
+    def _request_ping(self):
         if self.stopping or not self.started:
             return
+        if self._probe_task is None or self._probe_task.done():
+            self._probe_task = self.hass.async_create_task(self._run_probe())
+
+    async def _ping(self, *_) -> None:
+        self._request_ping()
+
+    async def _run_probe(self):
         if not await self.manager.ping():
-            _LOGGER.debug("Ping failed")
+            _LOGGER.debug("Plejd unavailable, retrying on next watchdog tick")
 
     async def _broadcast_time(self, *_) -> None:
         """Check that the mesh clock is in sync."""
         if self.stopping:
             return
-        await self.manager.broadcast_time()
+        try:
+            await self.manager.broadcast_time()
+        except (OSError, BleakError) as exc:
+            _LOGGER.debug("Time sync failed: %s", exc)
+            self._request_ping()
 
 
 def get_plejd_site_from_config_entry(
